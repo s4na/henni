@@ -159,6 +159,10 @@ module Henni
       Process.kill(signal, -pid)
     end
 
+    def detected_cause?(cause)
+      cause[:assertion] || RUNTIME_FAILURES.include?(cause[:exception]) || cause[:raised_in_target]
+    end
+
     def classify(name, result, status, digest, previous)
       label = name == "rspec" ? "RSpec" : "Minitest"
       examples = result.fetch(:examples)
@@ -167,7 +171,7 @@ module Henni
       detected = previous && previous[:status] == "passed" && result[:loaded] && !status.success? &&
                  failures.all? do |example|
                    causes = example.fetch(:causes, [example])
-                   !causes.empty? && causes.all? { |cause| cause[:assertion] || RUNTIME_FAILURES.include?(cause[:exception]) }
+                   !causes.empty? && causes.all? { |cause| detected_cause?(cause) }
                  end
       reason = if !status.exited? || status.exitstatus != result[:exit_code] || result[:suite_error]
                  "#{label} process or suite error"
@@ -196,6 +200,7 @@ module Henni
                   end
       failure_details = failures.map do |example|
         detail = example.slice(:id, :exception)
+        detail[:raised_in_target] = true if example[:raised_in_target]
         causes = example[:causes]
         detail[:causes] = causes if causes && causes.size > 1
         detail

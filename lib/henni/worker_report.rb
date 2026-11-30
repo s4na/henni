@@ -15,6 +15,16 @@ module Henni
       File.write(@path, JSON.generate(result.merge(digest: digest, loaded: loaded, target_changed: target_state != @initial_state)))
     end
 
+    # A failure raised from the target itself is a behavior change of the
+    # mutated code. I/O and system errors stay inconclusive wherever they occur.
+    def raised_in_target?(failure)
+      return false if failure.is_a?(SystemCallError) || failure.is_a?(IOError)
+
+      location = failure.backtrace_locations&.first
+      path = location ? (location.absolute_path || location.path) : failure.backtrace&.first&.sub(/:\d+(?::in .*)?\z/, "")
+      !path.nil? && File.exist?(path) && File.identical?(path, @target)
+    end
+
     private
 
     # Also catch a rewrite followed by restoration of the original bytes.
