@@ -63,9 +63,13 @@ examples = config.reporter.examples.map do |example|
   entry = { id: example.id, status: example.execution_result.status, assertion: failure && assertion_failure?(failure),
             exception: failure&.class&.name }
   if failure
+    entry[:raised_in_target] = true if report.raised_in_target?(failure)
     leaves = aggregated_failure_leaves(failure)
     if leaves != [failure]
-      entry[:causes] = leaves.map { |cause| { assertion: assertion_failure?(cause), exception: cause.class.name } }
+      entry[:causes] = leaves.map do |cause|
+        { assertion: assertion_failure?(cause), exception: cause.class.name,
+          raised_in_target: report.raised_in_target?(cause) }
+      end
     end
   end
   entry

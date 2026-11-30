@@ -28,7 +28,8 @@ module Henni
       causes = failures.map do |failure|
         actual = failure.is_a?(Minitest::UnexpectedError) ? failure.error : failure
         { assertion: failure.is_a?(Minitest::Assertion) && !failure.is_a?(Minitest::UnexpectedError) &&
-                     !failure.is_a?(Minitest::Skip), exception: actual.class.name }
+                     !failure.is_a?(Minitest::Skip), exception: actual.class.name,
+          raised_in_target: failure.is_a?(Minitest::UnexpectedError) && @report.raised_in_target?(actual) }
       end
       error = failures.find { |failure| failure.is_a?(Minitest::UnexpectedError) }
       exception = error ? error.error : failures.first
