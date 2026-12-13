@@ -91,6 +91,13 @@ RSpec.describe Henni::Snapshot do
     expect(File).to exist(File.join(@dest, "public/assets/nested/input.json"))
   end
 
+  it "rejects links to runtime endpoints that are omitted from the snapshot" do
+    File.mkfifo(File.join(@source, "events"))
+    File.symlink("events", File.join(@source, "alias"))
+
+    expect { described_class.new([]).copy(@source, @dest) }.to raise_error(ArgumentError, /outside snapshot inputs: alias/)
+  end
+
   it "rejects a link pointing through an excluded directory" do
     write_input("cache/nested/asset")
     File.symlink("cache/nested/asset", File.join(@source, "alias"))

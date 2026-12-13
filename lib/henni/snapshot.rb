@@ -75,7 +75,8 @@ module Henni
     def copy_link(root, path, source, output)
       resolved = Pathname.new(File.realpath(source))
       referent = resolved.relative_path_from(Pathname.new(root)).to_s
-      if referent == ".." || referent.start_with?("../") || excluded?(referent, root: root)
+      if referent == ".." || referent.start_with?("../") || excluded?(referent, root: root) ||
+         resolved.socket? || resolved.pipe?
         raise ArgumentError, "link points outside snapshot inputs: #{path}"
       end
 
